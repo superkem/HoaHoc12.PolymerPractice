@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polymer Lab – Trò chơi hoá học 45 phút (Hoá 12 · Chương 4)</title>
+<style>
+:root{--ink:#1b1b3a;--bg:#f6f4ff;--yel:#ffe066;--blu:#4f7cff;--org:#ff8a3d;--pur:#7c5cff;--grn:#2fbf71;--red:#ff5c5c;--mut:#5c5c80}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);background-image:radial-gradient(#d9d3ff 1.2px,transparent 1.2px);background-size:22px 22px;line-height:1.5}
+sub{font-size:.72em;line-height:0}
+.card{background:#fff;border:2.5px solid var(--ink);border-radius:16px;box-shadow:5px 5px 0 var(--ink);padding:18px}
+.muted{color:var(--mut)}
+.btn{font:inherit;font-weight:700;border:2.5px solid var(--ink);background:var(--yel);color:var(--ink);padding:9px 18px;border-radius:12px;box-shadow:3px 3px 0 var(--ink);cursor:pointer;transition:transform .08s,box-shadow .08s}
+.btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.blue{background:var(--blu);color:#fff}.btn.green{background:var(--grn);color:#fff}.btn.ghost{background:#fff}
+.hl{background:linear-gradient(transparent 55%,var(--yel) 55%)}
+/* HUD */
+.hud{position:sticky;top:0;z-index:20;background:#fff;border-bottom:2.5px solid var(--ink);display:flex;align-items:center;gap:14px;padding:8px 16px;flex-wrap:wrap}
+.brand{font-weight:900;font-size:20px}.brand small{font-weight:600;color:var(--mut);margin-left:4px}
+.who{margin-left:auto;font-weight:700;background:#efeaff;border:2px solid var(--ink);border-radius:20px;padding:2px 12px}
+.score{font-weight:800;background:var(--yel);border:2px solid var(--ink);border-radius:20px;padding:2px 12px}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+.nv{font:inherit;font-weight:800;font-size:14px;border:2.5px solid var(--ink);background:#fff;border-radius:12px;padding:4px 12px;cursor:pointer}
+.nv:hover{background:#faf8ff}.nv.cur{background:var(--yel);box-shadow:3px 3px 0 var(--ink)}.nv.fin{background:#d6f5e3}
+.tlwrap{max-width:1150px;margin:10px auto 0;padding:0 12px}
+.tl{position:relative;display:flex;height:30px;border:2.5px solid var(--ink);border-radius:10px;overflow:hidden;background:#fff}
+.tl .seg{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border-right:2px solid var(--ink);white-space:nowrap;overflow:hidden}
+.tl .seg:last-of-type{border-right:0}
+.tl .seg.cur{background:var(--yel)}.tl .seg.past{background:#d6f5e3}
+.tl .mk{position:absolute;top:0;bottom:0;width:4px;background:var(--red);transition:left 1s linear}
+.late{display:inline-block;margin-top:6px;font-size:13px;font-weight:700;color:#b34700}
+#layout{max-width:1150px;margin:12px auto 40px;padding:0 12px;display:grid;grid-template-columns:290px 1fr;gap:16px;align-items:start}
+@media(max-width:860px){#layout{grid-template-columns:1fr}}
+/* stepper */
+.sh{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--pur)}
+#side h3{margin:2px 0 0;font-size:20px}
+.steps{list-style:none;margin:12px 0;padding:0}
+.steps li{display:flex;gap:10px;padding:8px;border-radius:10px;margin-bottom:4px;border:2px solid transparent}
+.steps li .n{flex:0 0 28px;height:28px;border-radius:50%;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;background:#fff}
+.steps li small{display:block;color:var(--mut);font-size:12.5px;line-height:1.3}
+.steps li.cur{background:#fff8d6;border-color:var(--ink)}.steps li.cur .n{background:var(--yel)}
+.steps li.done .n{background:var(--grn);color:#fff}
+.bar{height:14px;border:2px solid var(--ink);border-radius:8px;background:#fff;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--grn)}
+.tip{background:#eaf1ff;border:2px dashed var(--blu);border-radius:12px;padding:10px;font-size:13.5px;margin-top:12px}
+/* stage */
+.stagehead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.stagehead h2{margin:0;font-size:22px}
+.badge{font-size:12px;font-weight:800;background:var(--pur);color:#fff;border-radius:20px;padding:2px 10px}
+.todo{background:#fff8d6;border:2px solid var(--ink);border-radius:12px;padding:8px 14px;margin:8px 0 14px}
+.todo b{display:block;margin-bottom:2px}.todo ol{margin:0;padding-left:20px}
+.qprompt{font-size:18px;font-weight:600;margin:6px 0 12px}
+.grp{margin-bottom:12px}.glabel{font-weight:800;margin-bottom:6px}
+.pts{font-size:12px;font-weight:800;background:#efeaff;border:1.5px solid var(--ink);border-radius:10px;padding:0 7px;margin-left:6px;white-space:nowrap}
+.opts{display:grid;gap:8px}
+.opts.chips{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.opts.two{grid-template-columns:1fr 1fr}
+@media(max-width:600px){.opts.two{grid-template-columns:1fr}}
+.opt{display:flex;gap:8px;align-items:flex-start;border:2.5px solid var(--ink);border-radius:12px;padding:9px 12px;background:#fff;cursor:pointer;font-size:15.5px}
+.opt:hover{background:#faf8ff}
+.opt input{margin-top:5px;accent-color:var(--pur)}
+.opt.sel{background:#efeaff;box-shadow:3px 3px 0 var(--pur)}
+.opt.good{background:#d6f5e3;border-color:#12803f}
+.opt.reveal{background:#d6f5e3;border-color:#12803f;border-style:dashed}
+.opt.bad{background:#ffe0e0;border-color:#c22}
+.opts.chips .opt{justify-content:center;text-align:center;font-weight:700}
+.opts.chips .opt input{display:none}
+.fb{margin-top:12px;border:2.5px solid var(--ink);border-radius:12px;padding:10px 14px}
+.fb.ok{background:#e4f8ec}.fb.no{background:#ffe9e9}.fb.info{background:#fff8d6}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.hint{background:#eaf1ff;border-left:5px solid var(--blu);padding:8px 12px;margin-top:10px;border-radius:6px}
+/* sims */
+.simhead{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.pill{border:2px solid var(--ink);border-radius:20px;padding:2px 12px;background:#fff;font-weight:700;font-size:14px}
+.pill.g{background:#d6f5e3}
+.chainbox{border:2.5px solid var(--ink);border-radius:14px;background:#fcfbff;padding:6px;overflow-x:auto}
+svg.chain{width:100%;min-width:620px;height:auto;display:block}
+svg.chain .bd{stroke:var(--ink);stroke-width:3.5;stroke-linecap:round}
+svg.chain .bd.pop,svg.chain .bd.new{animation:draw .6s ease-out}
+@keyframes draw{from{stroke:var(--grn);stroke-width:9}to{stroke:var(--ink);stroke-width:3.5}}
+svg.chain .nd{fill:#fff;stroke:var(--ink);stroke-width:2;}
+svg.chain .at{font:700 15px system-ui,Arial;fill:var(--ink)}
+svg.chain .hit{fill:rgba(255,224,102,.35);stroke:var(--org);stroke-width:2;stroke-dasharray:5 4;cursor:pointer;rx:8}
+svg.chain .hit:hover{fill:rgba(255,224,102,.75)}
+svg.chain .tip{font:700 12px system-ui;fill:var(--org);text-anchor:middle;pointer-events:none}
+svg.chain .rad{fill:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{50%{r:7}}
+svg.chain .jb{cursor:pointer}svg.chain .jb circle{fill:#fff;stroke:var(--ink);stroke-width:2.5}
+svg.chain .jb text{font:900 20px system-ui;text-anchor:middle;fill:var(--ink);pointer-events:none}
+svg.chain .jb.ready circle{fill:var(--grn);animation:glow 1s infinite}svg.chain .jb.ready text{fill:#fff}
+@keyframes glow{50%{stroke-width:5}}
+svg.chain .dot{stroke:var(--mut);stroke-width:2;stroke-dasharray:3 4}
+svg.chain .hex{fill:#fff;stroke:var(--ink);stroke-width:3}svg.chain .hexc{fill:none;stroke:var(--ink);stroke-width:2}
+.nylon{display:flex;align-items:stretch;gap:0;min-width:740px}
+.nyl-wrap{overflow-x:auto;border:2.5px solid var(--ink);border-radius:14px;background:#fcfbff;padding:18px 10px}
+.mono{width:140px;border:3px solid var(--ink);border-radius:12px;padding:10px 4px;text-align:center;font-weight:800;font-size:12.5px;display:flex;flex-direction:column;justify-content:center;gap:2px;white-space:nowrap}
+.mono small{font-weight:600;font-size:10.5px}
+.mono.D{background:#dbe6ff}.mono.A{background:#ffe4cf}
+.junc{width:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative}
+.jbtn{border:3px solid var(--ink);background:#fff;border-radius:50%;width:38px;height:38px;font-weight:900;font-size:20px;cursor:pointer}
+.jbtn.ready{background:var(--grn);color:#fff}
+.link{background:#fff8d6;border:2px solid var(--ink);border-radius:8px;font-weight:800;font-size:12px;padding:1px 6px}
+.drop{border:2.5px solid var(--blu);background:#dbe6ff;border-radius:50% 50% 50% 8px;padding:3px 8px;font-weight:800;font-size:12px;cursor:pointer;animation:bob 1s infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.tank{display:inline-block;min-width:120px}
+.splash{animation:pop .4s}@keyframes pop{50%{transform:scale(1.25)}}
+.foot{font-size:12.5px;color:var(--mut);margin:6px 2px 0}
+/* intro / results */
+.wrap{max-width:900px;margin:0 auto;padding:18px 12px 40px}
+.hero{text-align:center;margin:14px 0 18px}
+.hero h1{font-size:40px;margin:6px 0}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+.mini{border:2.5px solid var(--ink);border-radius:14px;padding:12px;background:#fff;box-shadow:4px 4px 0 var(--ink)}
+.mini h4{margin:2px 0 2px;font-size:16px}
+.mini .t{font-size:12px;font-weight:800;color:var(--pur)}
+.inp{font:inherit;font-size:18px;padding:9px 12px;border:2.5px solid var(--ink);border-radius:12px;width:min(320px,100%)}
+details{border:2px solid var(--ink);border-radius:12px;padding:8px 14px;background:#fff;margin-top:14px}
+summary{font-weight:800;cursor:pointer}
+table.t{border-collapse:collapse;width:100%;margin:8px 0}
+table.t th,table.t td{border:2px solid var(--ink);padding:6px 10px;text-align:center}
+table.t th{background:#efeaff}
+.big{font-size:64px;font-weight:900;line-height:1}
+.code{width:100%;font:13px ui-monospace,Menlo,monospace;padding:8px;border:2px solid var(--ink);border-radius:10px;word-break:break-all;background:#fff;min-height:60px}
+@media print{.hud,.tlwrap,.noprint{display:none!important}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ---------- tiện ích ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, html = '') => {
+  const e = document.createElement(tag);
+  for (const k in attrs) { if (k === 'class') e.className = attrs[k]; else e.setAttribute(k, attrs[k]); }
+  e.innerHTML = html; return e;
+};
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = x => (Math.round(x * 10) / 10).toString().replace('.', ',');
+// {{CH2=CH2}} -> chỉ số dưới tự động
+const sub = s => s.replace(/([A-Za-z\)\]])(\d+)/g, '$1<sub>$2</sub>').replace(/\]n/g, ']<sub>n</sub>');
+const T = s => String(s).replace(/\{\{(.+?)\}\}/g, (m, a) => sub(a));
+const floor05 = x => Math.floor(x * 2 + 1e-9) / 2;
+
+/* ---------- dữ liệu ---------- */
+const MAXPT = [25, 25, 25, 25];
+
+const MONO = {
+  ethene: { name: 'ethene (ethylene)', f: 'CH2=CH2', poly: 'PE (polyethylene)', rl: 'CH2', subs: [],
+    opts: [['–CH2–CH2–', 1], ['–CH=CH–', 0], ['CH2=CH2', 0], ['–CH2–CH3', 0]],
+    why: 'Mắt xích của PE là –CH₂–CH₂–: mỗi phân tử ethene mở liên kết π và trở thành một đoạn –CH₂–CH₂– trong mạch. Đáp án giữ C=C hoặc viết lại monomer là sai vì liên kết π đã mất.' },
+  vc: { name: 'vinyl chloride', f: 'CH2=CHCl', poly: 'PVC (poly(vinyl chloride))', rl: 'CH', subs: [{ t: 'Cl' }],
+    opts: [['–CH2–CHCl–', 1], ['–CH=CCl–', 0], ['–CH2–CCl2–', 0], ['CH2=CHCl', 0]],
+    why: 'Mắt xích của PVC là –CH₂–CHCl–: nguyên tử Cl vẫn gắn vào C cũ, chỉ có liên kết π của C=C bị mở.' },
+  styrene: { name: 'styrene', f: 'CH2=CH–C6H5', poly: 'PS (polystyrene)', rl: 'CH', subs: [{ ring: 1 }],
+    opts: [['–CH2–CH(C6H5)–', 1], ['–CH=C(C6H5)–', 0], ['–CH2–CH(C6H11)–', 0], ['CH2=CH–C6H5', 0]],
+    why: 'Mắt xích của PS là –CH₂–CH(C₆H₅)–: nhóm phenyl (vòng benzene) giữ nguyên, chỉ liên kết π ở vinyl bị mở. Vòng benzene không bị cộng hydrogen (C₆H₁₁ là sai).' },
+  mma: { name: 'methyl methacrylate (MMA)', f: 'CH2=C(CH3)COOCH3', poly: 'PMMA (poly(methyl methacrylate))', rl: 'C', subs: [{ t: 'CH3', dx: -36 }, { t: 'COOCH3', dx: 40 }],
+    opts: [['–CH2–C(CH3)(COOCH3)–', 1], ['–CH=C(CH3)(COOCH3)–', 0], ['–CH2–CH(COOCH3)–', 0], ['–CH2–C(CH3)(COOH)–', 0]],
+    why: 'Mắt xích của PMMA là –CH₂–C(CH₃)(COOCH₃)–: giữ nguyên nhóm –CH₃ và nhóm ester –COOCH₃ trên carbon thứ hai. Thiếu –CH₃ là PMA (poly methyl acrylate), còn –COOH là nhóm khác.' }
+};
+
+const MATS = [
+  { n: 'Ethene', f: 'CH2=CH2', p: 'PE', type: 'th',
+    r: ['Có liên kết đôi C=C; liên kết π mở ra để nối các phân tử, không tách phân tử nhỏ.', 'Có hai nhóm chức –NH2 và –COOH phản ứng với nhau và tách H2O.', 'Phải có vòng benzene trong phân tử.'] },
+  { n: 'Vinyl chloride', f: 'CH2=CHCl', p: 'PVC', type: 'th',
+    r: ['Có liên kết đôi C=C; liên kết π mở ra để nối các phân tử, không có sản phẩm phụ.', 'Cl bị tách ra dưới dạng HCl sau mỗi lần nối.', 'Có nhóm –OH và –COOH phản ứng với nhau.'] },
+  { n: 'Acid 6-aminohexanoic', f: 'H2N[CH2]5COOH', p: 'tơ capron (nylon-6)', type: 'tn',
+    r: ['Mỗi phân tử có 2 nhóm chức khác nhau (–NH2 và –COOH); nhóm –NH2 phân tử này kết hợp –COOH phân tử kia, tách H2O.', 'Có liên kết đôi C=C bị mở ra, không tách chất nào.', 'Chỉ có 1 nhóm chức nên không tạo được polymer.'],
+    note: 'Ngoài ra capron còn điều chế được bằng trùng hợp mở vòng caprolactam – nhưng với acid 6-aminohexanoic thì đây là trùng ngưng.' },
+  { n: 'Hexamethylenediamine + adipic acid', f: 'H2N[CH2]6NH2 + HOOC[CH2]4COOH', p: 'nylon-6,6', type: 'tn',
+    r: ['Hai monomer đều có 2 nhóm chức (–NH2 hoặc –COOH); hai loại nhóm này kết hợp luân phiên và tách H2O.', 'Hexamethylenediamine có liên kết đôi C=C bị mở ra.', 'Adipic acid phân huỷ thành CO2 rồi mới nối được.'] },
+  { n: 'Phenol + formaldehyde', f: 'C6H5OH + HCHO', p: 'PPF (nhựa phenol–formaldehyde)', type: 'tn',
+    r: ['Phenol (H ở vị trí o-, p-) kết hợp với formaldehyde, mỗi lần nối tách 1 phân tử H2O.', 'Cả hai chất đều có C=C bị mở ra như ethene.', 'Formaldehyde là monomer duy nhất, phenol chỉ làm xúc tác.'] }
+];
+// biến "[CH2]5" thành "(CH2)5" khi hiển thị
+const par = s => s.replace(/\[/g, '(').replace(/\]/g, ')');
+
+const ITEMS = [
+  { prod: 'Chai nước khoáng', ico: '🧴', poly: 'PET', code: 1,
+    r: ['Trong suốt, nhẹ, cứng và bền, ít thấm khí CO2 nên giữ được ga/hương.', 'Nóng chảy ở nhiệt độ rất thấp nên dễ dập khuôn thành màng mỏng.', 'Cách điện tốt nhờ nhiều nguyên tử Cl trong mạch.'] },
+  { prod: 'Chai sữa', ico: '🥛', poly: 'HDPE', code: 2,
+    r: ['Cứng vừa phải, đục, bền hoá chất và va đập, an toàn cho thực phẩm.', 'Rất mềm, kéo thành màng mỏng trong suốt.', 'Chứa Cl nên khó cháy, hay dùng làm ống dẫn.'] },
+  { prod: 'Ống nhựa dẫn nước', ico: '🚰', poly: 'PVC', code: 3,
+    r: ['Cứng, bền, chống ăn mòn và cách điện (do có Cl trong mạch).', 'Nhẹ, xốp, giữ nhiệt nhờ chứa nhiều bọt khí.', 'Rất mềm, dẻo, dễ thổi thành màng mỏng.'] },
+  { prod: 'Túi nylon mỏng', ico: '🛍️', poly: 'LDPE', code: 4,
+    r: ['Mềm, dẻo, nhẹ, dễ thổi thành màng mỏng.', 'Cứng, chịu nhiệt trên 150 °C.', 'Trong suốt, ít thấm khí CO2, dùng cho đồ uống có ga.'] },
+  { prod: 'Hộp đựng thức ăn nóng', ico: '🍱', poly: 'PP', code: 5,
+    r: ['Cứng, chịu nhiệt tốt hơn PE nên đựng được thức ăn nóng.', 'Rất mềm, dẻo, chảy ở nhiệt độ thấp.', 'Nhẹ, xốp, chỉ dùng làm vật liệu cách nhiệt.'] },
+  { prod: 'Hộp xốp đựng cơm', ico: '📦', poly: 'PS', code: 6,
+    r: ['Nhẹ, xốp (khi tạo bọt), giữ nhiệt và chống sốc tốt.', 'Cứng, chịu nhiệt cao, dùng được trong lò vi sóng ở mọi chế độ.', 'Mềm, dai, chuyên làm màng bọc.'] }
+];
+
+/* ---------- trạng thái ---------- */
+let S = null;
+const keyOf = n => 'plab1_' + n.trim().toLowerCase();
+function save() { if (!S || !S.name) return; try { localStorage.setItem(keyOf(S.name), JSON.stringify(S)); } catch (e) { } }
+function load(n) { try { const v = localStorage.getItem(keyOf(n)); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function newState(name) {
+  return { name, elapsed: 0, station: 0, step: 0, qi: 0, pts: [0, 0, 0, 0], prog: {}, loss: {}, detail: [], rand: shuf(['vc', 'styrene', 'mma'])[0], done: false, finishedAt: null, timeout: false };
+}
+function record(topic, earned, max, label) {
+  S.pts[S.station - 1] += earned;
+  if (earned < max) S.loss[topic] = (S.loss[topic] || 0) + (max - earned);
+  S.detail.push({ st: S.station, label, earned, max });
+  updateHUD(); save();
+}
+const total = () => S.pts.reduce((a, b) => a + b, 0);
+
+/* ---------- engine câu hỏi ---------- */
+function renderQuestion(host, q, onDone) {
+  const gs = q.groups.map(g => ({ lock: false, earned: 0, sel: new Set(), order: g.fixed ? g.options.map((_, i) => i) : shuf(g.options.map((_, i) => i)) }));
+  let att = 0, hint = false, finished = false, msg = '';
+  const totalPts = q.groups.reduce((a, g) => a + g.pts, 0);
+  const wrap = el('div', { class: 'q' }); host.appendChild(wrap);
+  const uid = 'q' + Math.random().toString(36).slice(2, 7);
+
+  function draw(reveal) {
+    wrap.innerHTML = '';
+    wrap.appendChild(el('div', { class: 'qprompt' }, T(q.prompt) + (q.groups.length === 1 ? ' <span class="pts">' + fmt(totalPts) + ' đ</span>' : '')));
+    q.groups.forEach((g, gi) => {
+      const st = gs[gi]; const box = el('div', { class: 'grp' });
+      if (g.label) box.appendChild(el('div', { class: 'glabel' }, T(g.label) + ' <span class="pts">' + fmt(g.pts) + ' đ</span>'));
+      const list = el('div', { class: 'opts' + (g.chips ? ' chips' : '') + (g.two ? ' two' : '') });
+      st.order.forEach(i => {
+        const o = g.options[i]; let cls = 'opt';
+        if (st.sel.has(i)) cls += ' sel';
+        if (st.lock && o.ok) cls += ' good';
+        if (reveal && !st.lock) { if (o.ok) cls += ' reveal'; else if (st.sel.has(i)) cls += ' bad'; }
+        const lab = el('label', { class: cls });
+        const inp = el('input', { type: g.type === 'multi' ? 'checkbox' : 'radio', name: uid + gi });
+        inp.checked = st.sel.has(i); inp.disabled = st.lock || finished;
+        inp.addEventListener('change', () => {
+          if (g.type === 'multi') { inp.checked ? st.sel.add(i) : st.sel.delete(i); } else { st.sel.clear(); st.sel.add(i); }
+          draw(false);
+        });
+        lab.appendChild(inp); lab.appendChild(el('span', {}, T(o.t))); list.appendChild(lab);
+      });
+      box.appendChild(list); wrap.appendChild(box);
+    });
+    if (hint && q.hint) wrap.appendChild(el('div', { class: 'hint' }, '💡 ' + T(q.hint)));
+    if (msg) wrap.appendChild(el('div', { class: 'fb no' }, msg));
+    if (!finished) {
+      const r = el('div', { class: 'row' });
+      const chk = el('button', { class: 'btn blue' }, 'Kiểm tra');
+      chk.disabled = q.groups.some((g, gi) => !gs[gi].lock && gs[gi].sel.size === 0);
+      chk.addEventListener('click', check); r.appendChild(chk);
+      if (q.hint && !hint) { const hb = el('button', { class: 'btn ghost' }, '💡 Gợi ý (−50% điểm)'); hb.addEventListener('click', () => { hint = true; draw(false); }); r.appendChild(hb); }
+      const sk = el('button', { class: 'btn ghost' }, 'Xem đáp án (0 điểm)'); sk.addEventListener('click', () => { att = 99; finish(); }); r.appendChild(sk);
+      wrap.appendChild(r);
+    }
+  }
+  function check() {
+    att++; const bad = [];
+    q.groups.forEach((g, gi) => {
+      const st = gs[gi]; if (st.lock) return;
+      const ok = g.options.every((o, i) => !!o.ok === st.sel.has(i));
+      if (ok) { st.lock = true; st.earned = floor05(g.pts * (att === 1 ? 1 : 0.5) * (hint ? 0.5 : 1)); } else bad.push(gi);
+    });
+    if (!bad.length) { finish(); return; }
+    if (att >= 2) { finish(); return; }
+    bad.forEach(gi => gs[gi].sel.clear());
+    msg = '✘ Chưa đúng' + (q.groups.length > 1 ? ' ở: ' + bad.map(gi => T(q.groups[gi].label || '')).join('; ') : '') + '. Em còn 1 lượt thử (điểm tối đa còn 50%).';
+    draw(false);
+  }
+  function finish() {
+    finished = true; msg = '';
+    const earned = gs.reduce((a, s) => a + s.earned, 0);
+    record(q.topic, earned, totalPts, q.id || q.topic);
+    draw(true);
+    const full = earned >= totalPts, none = earned === 0;
+    const fb = el('div', { class: 'fb ' + (full ? 'ok' : none ? 'no' : 'info') },
+      '<b>' + (full ? '✔ Chính xác!' : none ? '✘ Chưa đúng.' : '◐ Đúng một phần.') + ' Em được ' + fmt(earned) + '/' + fmt(totalPts) + ' điểm.</b><br>' + T(q.explain));
+    wrap.appendChild(fb);
+    const r = el('div', { class: 'row' }); const nx = el('button', { class: 'btn green' }, 'Tiếp tục →');
+    nx.addEventListener('click', onDone); r.appendChild(nx); wrap.appendChild(r);
+    nx.focus();
+  }
+  draw(false);
+}
+// tạo nhóm lựa chọn từ mảng [text, ok]
+const G = (label, arr, pts, o = {}) => Object.assign({ label, pts, type: 'single', options: arr.map(a => ({ t: a[0], ok: !!a[1] })) }, o);
+
+/* ---------- mô phỏng 1: nối chuỗi polymer ---------- */
+function atLabel(x, y, label) {
+  const m = label.match(/^(.*?)(\d+)$/);
+  const inner = m ? m[1] + '<tspan dy="4" font-size="11">' + m[2] + '</tspan>' : label;
+  return '<text class="at" x="' + x + '" y="' + (y + 5) + '" text-anchor="middle">' + inner + '</text>';
+}
+function nodeSVG(cx, y, label) { return '<rect class="nd" x="' + (cx - 23) + '" y="' + (y - 14) + '" width="46" height="28" rx="8"/>' + atLabel(cx, y, label); }
+function subSVG(M, cx, y) {
+  let s = '';
+  (M.subs || []).forEach(u => {
+    if (u.ring) {
+      const c = y + 80, r = 26; let pts = [];
+      for (let k = 0; k < 6; k++) { const a = (-90 + 60 * k) * Math.PI / 180; pts.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (c + r * Math.sin(a)).toFixed(1)); }
+      s += '<line class="bd" x1="' + cx + '" y1="' + (y + 14) + '" x2="' + cx + '" y2="' + (c - r) + '"/><polygon class="hex" points="' + pts.join(' ') + '"/><circle class="hexc" cx="' + cx + '" cy="' + c + '" r="14"/>';
+    } else {
+      const tx = cx + (u.dx || 0);
+      s += '<line class="bd" x1="' + cx + '" y1="' + (y + 14) + '" x2="' + tx + '" y2="' + (y + 46) + '"/>' + atLabel(tx, y + 62, u.t);
+    }
+  });
+  return s;
+}
+function chainSVG(M, op, jn, last) {
+  const y = 66, H = M.subs.some(u => u.ring) ? 210 : 170;
+  let s = '<svg class="chain" viewBox="0 0 790 ' + H + '" role="img" aria-label="Mô phỏng nối monomer">';
+  for (let i = 0; i < 4; i++) {
+    const x0 = 20 + i * 190, cL = x0 + 28, cR = x0 + 128, a = cL + 22, b = cR - 22, mid = (a + b) / 2;
+    if (op[i]) s += '<line class="bd' + (last && last.t === 'open' && last.i === i ? ' pop' : '') + '" x1="' + a + '" y1="' + y + '" x2="' + b + '" y2="' + y + '"/>';
+    else {
+      s += '<line class="bd" x1="' + a + '" y1="' + (y - 4) + '" x2="' + b + '" y2="' + (y - 4) + '"/><line class="bd" x1="' + a + '" y1="' + (y + 4) + '" x2="' + b + '" y2="' + (y + 4) + '"/>';
+      s += '<rect class="hit" data-act="open" data-i="' + i + '" x="' + (a - 3) + '" y="' + (y - 16) + '" width="' + (b - a + 6) + '" height="32"/><text class="tip" x="' + mid + '" y="' + (y + 32) + '">bấm mở π</text>';
+    }
+    s += nodeSVG(cL, y, 'CH2') + nodeSVG(cR, y, M.rl) + subSVG(M, cR, y);
+    if (op[i]) {
+      if (i === 0 || !jn[i - 1]) s += '<circle class="rad" cx="' + (cL - 30) + '" cy="' + y + '" r="4.5"/>';
+      if (i === 3 || !jn[i]) s += '<circle class="rad" cx="' + (cR + 30) + '" cy="' + y + '" r="4.5"/>';
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    const aX = 20 + i * 190 + 150, bX = 20 + (i + 1) * 190 + 6, mid = (aX + bX) / 2;
+    if (jn[i]) s += '<line class="bd new" x1="' + aX + '" y1="' + y + '" x2="' + bX + '" y2="' + y + '"/>';
+    else {
+      const ready = op[i] && op[i + 1];
+      s += '<line class="dot" x1="' + mid + '" y1="' + (y - 30) + '" x2="' + mid + '" y2="' + (y - 6) + '"/><g class="jb' + (ready ? ' ready' : '') + '" data-act="join" data-i="' + i + '"><circle cx="' + mid + '" cy="' + (y - 46) + '" r="15"/><text x="' + mid + '" y="' + (y - 39) + '">+</text></g>';
+    }
+  }
+  return s + '</svg>';
+}
+function simChain(key, pts) {
+  return function (host, done) {
+    const M = MONO[key]; const op = [0, 0, 0, 0], jn = [0, 0, 0]; let err = 0, last = null, fin = false;
+    host.innerHTML = '<div class="simhead"><span class="pill">Monomer: <b>' + M.name + '</b> – ' + sub(M.f) + '</span><span class="pill" id="c1"></span><span class="pill" id="c2"></span></div><div class="chainbox" id="cb"></div><div id="m" class="fb info" style="margin-top:10px"></div><div class="foot">● đỏ = electron độc thân của C vừa mở liên kết π, sẵn sàng tạo liên kết σ C–C mới.</div><div class="row" id="act"></div>';
+    const msg = t => { $('#m', host).innerHTML = t; };
+    function draw() {
+      $('#cb', host).innerHTML = chainSVG(M, op, jn, last);
+      const no = op.reduce((a, b) => a + b, 0), nj = jn.reduce((a, b) => a + b, 0);
+      $('#c1', host).textContent = 'Đã mở π: ' + no + '/4'; $('#c2', host).textContent = 'Đã nối: ' + nj + '/3';
+      $('#c1', host).className = 'pill' + (no === 4 ? ' g' : ''); $('#c2', host).className = 'pill' + (nj === 3 ? ' g' : '');
+    }
+    host.addEventListener('click', e => {
+      if (fin) return; const t = e.target.closest('[data-act]'); if (!t) return;
+      const i = +t.dataset.i;
+      if (t.dataset.act === 'open') { op[i] = 1; last = { t: 'open', i }; msg('Liên kết π của monomer ' + (i + 1) + ' đã mở: C=C → C–C và mỗi C còn 1 electron độc thân.'); }
+      else {
+        if (!(op[i] && op[i + 1])) { err++; msg('✘ Chưa nối được! Cả hai monomer cạnh nhau phải mở liên kết π trước (−1 điểm).'); draw(); return; }
+        jn[i] = 1; last = { t: 'join', i }; msg('✔ Hai C đầu mạch ghép electron độc thân → tạo liên kết σ C–C mới giữa monomer ' + (i + 1) + ' và ' + (i + 2) + '.');
+      }
+      draw();
+      if (jn.every(x => x)) {
+        fin = true; const earned = Math.max(0, pts - err);
+        record('Cơ chế trùng hợp (π → σ)', earned, pts, 'Lắp chuỗi ' + key);
+        msg('<b>✔ Đã lắp xong chuỗi 4 monomer</b> (mạch chính có 8 nguyên tử C). Em được ' + fmt(earned) + '/' + pts + ' điểm' + (err ? ' (trừ ' + err + ' điểm vì thao tác sai)' : '') + '.');
+        const b = el('button', { class: 'btn green' }, 'Tiếp tục →'); b.addEventListener('click', done); $('#act', host).appendChild(b); b.focus();
+      }
+    });
+    draw(); msg('Bắt đầu: bấm vào liên kết đôi C=C của monomer đầu tiên.');
+  };
+}
+
+/* ---------- mô phỏng 2: dây chuyền nylon-6,6 ---------- */
+function simNylon(host, done) {
+  const types = ['D', 'A', 'D', 'A']; const jn = [0, 0, 0], dr = [0, 0, 0]; let removed = 0, err = 0, fin = false;
+  host.innerHTML = '<div class="simhead"><span class="pill" id="s1"></span><span class="pill" id="s2"></span><span class="pill tank" id="tk"></span></div><div class="nyl-wrap"><div class="nylon" id="ny"></div></div><div id="m" class="fb info" style="margin-top:10px"></div><div class="foot">Quy tắc nhà máy: mỗi lần nối sinh ra 1 phân tử H₂O – phải <b>lấy H₂O ra khỏi hệ thống</b> (bấm giọt nước) rồi mới nối tiếp.</div><div class="row" id="act"></div>';
+  const msg = t => { $('#m', host).innerHTML = t; };
+  function draw() {
+    const ny = $('#ny', host); ny.innerHTML = '';
+    types.forEach((t, i) => {
+      ny.appendChild(el('div', { class: 'mono ' + t }, t === 'D' ? '<span>' + sub('H2N–(CH2)6–NH2') + '</span><small>hexamethylenediamine</small>' : '<span>' + sub('HOOC–(CH2)4–COOH') + '</span><small>adipic acid</small>'));
+      if (i < 3) {
+        const j = el('div', { class: 'junc' });
+        if (!jn[i]) { const pending = dr.some(x => x); const b = el('button', { class: 'jbtn' + (!pending ? ' ready' : ''), 'data-j': i }, '+'); b.title = 'Nối'; j.appendChild(b); }
+        else { j.appendChild(el('span', { class: 'link' }, '–CO–NH–')); if (dr[i]) j.appendChild(el('button', { class: 'drop', 'data-d': i }, '💧 H₂O')); else j.appendChild(el('span', {}, '✓')); }
+        ny.appendChild(j);
+      }
+    });
+    const nj = jn.reduce((a, b) => a + b, 0);
+    $('#s1', host).textContent = 'Đã nối: ' + nj + '/3'; $('#s2', host).textContent = 'H₂O đã lấy ra: ' + removed + '/3';
+    $('#tk', host).innerHTML = '🪣 Bể thải: ' + '💧'.repeat(removed);
+  }
+  host.addEventListener('click', e => {
+    if (fin) return;
+    const jb = e.target.closest('[data-j]'), db = e.target.closest('[data-d]');
+    if (jb) {
+      if (dr.some(x => x)) { err++; msg('✘ Còn H₂O chưa lấy ra khỏi hệ thống! Hãy bấm giọt 💧 trước (−1 điểm).'); return; }
+      const i = +jb.dataset.j; jn[i] = 1; dr[i] = 1; msg('Nhóm –OH của –COOH kết hợp H của –NH₂ → tách ra 1 phân tử H₂O; hai monomer nối bằng liên kết amide –CO–NH–. Hãy lấy H₂O ra!'); draw();
+    } else if (db) {
+      const i = +db.dataset.d; dr[i] = 0; removed++; msg('Đã chuyển 1 phân tử H₂O ra bể thải.'); draw(); $('#tk', host).classList.add('splash');
+      if (removed === 3) {
+        fin = true; const earned = Math.max(0, 5 - err);
+        record('Phân tử nhỏ H₂O trong trùng ngưng', earned, 5, 'Dây chuyền nylon-6,6');
+        msg('<b>✔ Dây chuyền hoàn tất!</b> Em được ' + fmt(earned) + '/5 điểm' + (err ? ' (trừ ' + err + ')' : '') + '. Hãy nhìn lại số lần nối và số H₂O ở bể thải để trả lời bước kế tiếp.');
+        const b = el('button', { class: 'btn green' }, 'Tiếp tục →'); b.addEventListener('click', done); $('#act', host).appendChild(b); b.focus();
+      }
+    }
+  });
+  draw(); msg('Bắt đầu: bấm dấu + giữa hai monomer đầu tiên.');
+}
+
+/* ---------- định nghĩa các trạm ---------- */
+function stations() {
+  const B = S.rand, MB = MONO[B];
+  const unitQ = key => () => {
+    const M = MONO[key];
+    return [{ id: 'unit-' + key, topic: 'Mắt xích lặp lại', prompt: 'Em vừa lắp chuỗi từ {{' + M.f + '}} (monomer ' + M.name + '). Mắt xích lặp lại của polymer ' + M.poly + ' là gì?',
+      groups: [G(null, M.opts.map(o => ['{{' + o[0] + '}}', o[1]]), 5, { two: true })],
+      hint: 'Liên kết π của C=C đã mở, còn mọi nhóm thế (H, Cl, vòng benzene, –CH₃, –COOCH₃) vẫn nằm nguyên trên carbon cũ.',
+      explain: M.why }];
+  };
+  return [
+    { id: 1, icon: '🧱', name: 'Polymer Chain Challenge', sub: 'Xây chuỗi polymer', tip: '🧩 Có molecular kit? Lắp 4 phân tử monomer, tháo 1 liên kết trong mỗi C=C rồi nối các C lại, đối chiếu với mô phỏng.',
+      steps: [
+        { title: 'Lắp chuỗi PE từ ethene', sub: 'Mở π → nối 4 monomer', todo: ['Bấm vào liên kết đôi C=C của từng monomer để mở liên kết π (4 lần).', 'Bấm dấu + giữa hai monomer đã mở để tạo liên kết σ C–C mới (3 lần).'], kind: 'sim', run: simChain('ethene', 5) },
+        { title: 'Viết mắt xích của PE', sub: 'Chọn công thức đúng', todo: ['Quan sát chuỗi vừa lắp rồi chọn công thức mắt xích lặp lại.'], kind: 'qs', qs: unitQ('ethene') },
+        { title: 'Lắp chuỗi từ monomer của em', sub: 'Em được giao: ' + MB.name, todo: ['Monomer của em: <b>' + MB.name + '</b> – ' + sub(MB.f) + '.', 'Mở π của cả 4 monomer, rồi nối thành chuỗi.'], kind: 'sim', run: simChain(B, 5) },
+        { title: 'Viết mắt xích polymer', sub: 'Nhóm thế giữ nguyên', todo: ['Chọn công thức mắt xích lặp lại của polymer em vừa tạo.'], kind: 'qs', qs: unitQ(B) },
+        { title: 'Giải thích: liên kết nào thay đổi?', sub: 'π → σ, đếm liên kết mới', todo: ['Trả lời 2 câu hỏi khái quát về phản ứng trùng hợp.'], kind: 'qs', qs: () => [
+          { id: 'pi-sigma', topic: 'Cơ chế trùng hợp (π → σ)', prompt: 'Khi các monomer có liên kết C=C trùng hợp thành polymer, liên kết nào thay đổi?',
+            groups: [G(null, [['Liên kết π của C=C bị phá vỡ; các C tạo liên kết σ mới với monomer bên cạnh.', 1], ['Liên kết σ C–H bị phá vỡ và khí H2 thoát ra.', 0], ['Liên kết đôi C=C được giữ nguyên, các phân tử chỉ xếp chồng lên nhau.', 0], ['Mọi liên kết C–C bị phá vỡ, tạo ra các nguyên tử C riêng lẻ.', 0]], 3)],
+            hint: 'Liên kết đôi gồm 1 liên kết σ và 1 liên kết π; liên kết nào kém bền hơn?',
+            explain: 'Liên kết π kém bền nên bị mở ra; mỗi C dùng electron đó tạo liên kết σ C–C mới với monomer kế bên. Vì vậy phản ứng trùng hợp không tạo sản phẩm phụ – chỉ có monomer nối lại với nhau.' },
+          { id: 'count-sigma', topic: 'Cơ chế trùng hợp (π → σ)', prompt: 'Chuỗi 4 monomer em lắp có bao nhiêu liên kết σ C–C <b>mới</b> được tạo giữa các monomer?',
+            groups: [G(null, [['1', 0], ['2', 0], ['3', 1], ['4', 0]], 2, { chips: true, fixed: true })],
+            explain: '4 monomer nối thành một mạch cần 4 − 1 = 3 mối nối. Với n monomer thì có (n − 1) liên kết mới – đây là ý tưởng em sẽ dùng lại ở Trạm 2.' }] }
+      ] },
+    { id: 2, icon: '🏭', name: 'Polymer Factory', sub: 'Trùng hợp hay trùng ngưng?', tip: '📄 Có giấy? Ghi mỗi monomer lên một mảnh giấy, nối bằng kẹp; với trùng ngưng, mỗi chỗ nối xé ra 1 mảnh giấy “H₂O”.',
+      steps: [
+        { title: 'Phân loại 5 nguyên liệu', sub: 'Loại phản ứng + giải thích', todo: ['Với mỗi nguyên liệu: chọn trùng hợp hay trùng ngưng.', 'Chọn lí do đúng – không chỉ phân loại mà phải giải thích được.'], kind: 'qs', qs: () => MATS.map((m, i) => ({
+          id: 'mat' + i, topic: 'Phân biệt trùng hợp / trùng ngưng', prompt: 'Nguyên liệu ' + (i + 1) + '/5: <b>' + m.n + '</b> – {{' + par(m.f) + '}} → ' + m.p,
+          groups: [G('Loại phản ứng tạo polymer', [['Trùng hợp', m.type === 'th'], ['Trùng ngưng', m.type === 'tn']], 1, { fixed: true, chips: true }), G('Vì sao?', m.r.map((t, k) => ['{{' + par(t) + '}}', k === 0]), 1)],
+          hint: 'Trùng hợp: monomer có liên kết bội (hoặc vòng kém bền), không tách phân tử nhỏ. Trùng ngưng: monomer có ≥ 2 nhóm chức, mỗi lần nối tách 1 phân tử nhỏ (thường H₂O).',
+          explain: (m.type === 'th' ? 'Đây là phản ứng <b>trùng hợp</b>: ' : 'Đây là phản ứng <b>trùng ngưng</b>: ') + T('{{' + par(m.r[0]) + '}}') + (m.note ? '<br><i>' + m.note + '</i>' : '') })) },
+        { title: 'Chạy dây chuyền nylon-6,6', sub: 'Nối monomer, lấy H₂O ra', todo: ['Bấm dấu + để nối hai monomer cạnh nhau.', 'Mỗi lần nối: bấm giọt 💧 H₂O để đưa ra khỏi hệ thống.', 'Lặp lại cho đến khi 4 monomer thành một chuỗi.'], kind: 'sim', run: simNylon },
+        { title: 'Đếm H₂O & viết phương trình', sub: 'Từ mô phỏng sang tổng quát', todo: ['Dùng số liệu vừa thấy trong dây chuyền để trả lời 3 câu hỏi.'], kind: 'qs', qs: () => [
+          { id: 'count-h2o', topic: 'Phân tử nhỏ H₂O trong trùng ngưng', prompt: 'Em đã nối 4 monomer (2 diamine + 2 diacid) thành một chuỗi. Bể thải nhận bao nhiêu phân tử H₂O?',
+            groups: [G(null, [['2', 0], ['3', 1], ['4', 0], ['5', 0]], 4, { chips: true, fixed: true })],
+            explain: '4 monomer → 3 mối nối → 3 phân tử H₂O (mỗi liên kết amide tạo ra tách 1 H₂O).' },
+          { id: 'coef-h2o', topic: 'Phân tử nhỏ H₂O trong trùng ngưng', prompt: 'Hoàn thành phương trình: {{n H2N(CH2)6NH2 + n HOOC(CH2)4COOH → [–NH(CH2)6NH–CO(CH2)4CO–]n + ? H2O}}',
+            groups: [G(null, [['n {{H2O}}', 0], ['2n {{H2O}}', 1], ['3n {{H2O}}', 0], ['4n {{H2O}}', 0]], 3, { chips: true, fixed: true })],
+            hint: 'Mỗi mắt xích gồm 1 gốc diamine và 1 gốc diacid, nên có mấy liên kết amide?',
+            explain: 'Mỗi mắt xích của nylon-6,6 có 2 liên kết amide → khi n lớn, số H₂O ≈ 2n (SGK viết 2n H₂O). Với chuỗi ngắn hữu hạn thì chính xác là 2n − 1 – giống như mô phỏng 4 monomer chỉ có 3 mối nối.' },
+          { id: 'amide', topic: 'Phân tử nhỏ H₂O trong trùng ngưng', prompt: 'Nhóm liên kết nào hình thành giữa các monomer trong nylon-6,6?',
+            groups: [G(null, [['–CO–NH– (amide)', 1], ['–COO– (ester)', 0], ['–O– (ether)', 0], ['C=C (liên kết đôi)', 0]], 3)],
+            explain: '–COOH của adipic acid phản ứng với –NH₂ của hexamethylenediamine tạo liên kết amide –CO–NH–, nên nylon-6,6 thuộc loại polyamide.' }] }
+      ] },
+    { id: 3, icon: '🔍', name: 'Find the Missing Monomer', sub: 'Tư duy ngược', tip: '🧩 Dựng polymer bằng kit rồi “cắt” theo từng mắt xích – mỗi đoạn cắt cho em lại một monomer.',
+      steps: [
+        { title: 'Từ polymer tìm monomer', sub: '4 mắt xích cần giải', todo: ['Đọc mắt xích lặp lại của polymer.', 'Chọn (các) monomer ban đầu từ ngân hàng – có thể chọn nhiều hơn một.'], kind: 'qs', qs: () => {
+          const bank = ['{{CH2=CH2}}', '{{CH2=CHCl}}', '{{CH2=CH–C6H5}}', '{{CH2=CH–CN}}', '{{H2N(CH2)5COOH}}', '{{H2N(CH2)6NH2}}', '{{HOOC(CH2)4COOH}}', '{{HOOC–C6H4–COOH}}'];
+          const mk = (id, unit, ans, why) => ({ id, topic: 'Tìm monomer từ polymer', prompt: 'Polymer có mắt xích lặp lại {{[' + unit + ']n}}. Monomer ban đầu là gì? (chọn tất cả đáp án đúng)',
+            groups: [G(null, bank.map((b, i) => [b, ans.includes(i)]), 4, { type: 'multi', chips: true })],
+            hint: 'Polymer có liên kết đơn C–C: thêm lại liên kết đôi. Polymer có –CO–NH–: “cắt” liên kết amide rồi thêm –OH vào đầu –CO– và –H vào đầu –NH–.', explain: why });
+          return [
+            mk('rev1', '–CH2–CH2–', [0], 'Chỉ cần “trả lại” liên kết π: –CH₂–CH₂– ← CH₂=CH₂ (ethene).'),
+            mk('rev2', '–CH2–CHCl–', [1], 'Mắt xích –CH₂–CHCl– ← CH₂=CHCl (vinyl chloride).'),
+            mk('rev3', '–NH–(CH2)5–CO–', [4], 'Mắt xích có cả –NH– và –CO– nên chỉ cần 1 monomer: cắt amide, thêm H vào N và OH vào C=O → H₂N(CH₂)₅COOH.'),
+            mk('rev4', '–NH–(CH2)6–NH–CO–(CH2)4–CO–', [5, 6], 'Có 2 liên kết amide → cắt cả hai: H₂N(CH₂)₆NH₂ (diamine) và HOOC(CH₂)₄COOH (diacid).')];
+        } },
+        { title: 'Nâng cao: bẻ khoá nylon-6,6', sub: 'Chỉ ra phần bị tách ra', todo: ['Xét phản ứng giữa –COOH và –NH₂.', 'Xác định phần bị tách ra và vận dụng sang polyester.'], kind: 'qs', qs: () => [
+          { id: 'leave', topic: 'Phân tử nhỏ H₂O trong trùng ngưng', prompt: 'Khi {{HOOC(CH2)4COOH}} phản ứng với {{H2N(CH2)6NH2}} tạo liên kết amide, phần nào bị tách ra?',
+            groups: [G('Từ nhóm –COOH tách ra:', [['nhóm –OH', 1], ['nguyên tử H của chuỗi {{–CH2–}}', 0], ['nguyên tử O của C=O', 0], ['cả nhóm –COOH', 0]], 2, { chips: true }),
+              G('Từ nhóm –NH₂ tách ra:', [['một nguyên tử H', 1], ['cả nhóm {{–NH2}}', 0], ['nguyên tử N', 0], ['hai nguyên tử H', 0]], 2, { chips: true }),
+              G('Phân tử nhỏ tạo thành:', [['{{H2O}}', 1], ['{{NH3}}', 0], ['{{CO2}}', 0], ['{{H2}}', 0]], 1, { chips: true, fixed: true })],
+            hint: 'Hoàn thành: –CO–OH + H–NH– → –CO–NH– + ?',
+            explain: '–CO–<b>OH</b> + <b>H</b>–NH– → –CO–NH– + H₂O. Phân tử nhỏ tách ra là nước.' },
+          { id: 'polyester', topic: 'Phân tử nhỏ H₂O trong trùng ngưng', prompt: 'Thay hexamethylenediamine bằng ethylene glycol {{HO–CH2CH2–OH}}, trùng ngưng với adipic acid. Polymer thu được thuộc loại nào?',
+            groups: [G(null, [['Polyester, có liên kết –COO– (ester)', 1], ['Polyamide, có liên kết –CO–NH–', 0], ['Polyether, có liên kết –O–', 0], ['Polyolefin, chỉ có liên kết C–C', 0]], 4)],
+            explain: '–COOH + HO– → –COO– + H₂O: đây chính là phản ứng ester hoá (Chương 1) lặp lại nhiều lần, tạo polyester – giống PET.' }] }
+      ] },
+    { id: 4, icon: '🕵️', name: 'Plastic Detective', sub: 'Truy tìm danh tính nhựa', tip: '♻️ Tìm ký hiệu tam giác tái chế (số 1–6) trên đồ nhựa thật ở nhà hoặc ở trường để đối chiếu.',
+      steps: [
+        { title: 'Ghép sản phẩm – polymer – mã', sub: '6 sản phẩm', todo: ['Chọn tên polymer và mã tái chế (1–6).', 'Chọn lí do vì sao polymer đó phù hợp với ứng dụng.'], kind: 'qs', qs: () => ITEMS.map((it, i) => ({
+          id: 'it' + i, topic: 'Ứng dụng & ký hiệu tái chế', prompt: 'Sản phẩm ' + (i + 1) + '/6: ' + it.ico + ' <b>' + it.prod + '</b>',
+          groups: [G('Polymer', ['PET', 'HDPE', 'PVC', 'LDPE', 'PP', 'PS'].map(p => [p, p === it.poly]), 1, { chips: true, fixed: true }),
+            G('Mã tái chế', [1, 2, 3, 4, 5, 6].map(c => ['♻ ' + c, c === it.code]), 1, { chips: true, fixed: true }),
+            G('Vì sao phù hợp?', it.r.map((t, k) => ['{{' + t + '}}', k === 0]), 2)],
+          hint: 'Bảng mã: 1 PET · 2 HDPE · 3 PVC · 4 LDPE · 5 PP · 6 PS.',
+          explain: '<b>' + it.prod + '</b> → ' + it.poly + ', mã ♻ ' + it.code + '. Lí do: ' + T('{{' + it.r[0] + '}}') })) },
+        { title: 'Câu bẫy: nhận diện bằng mắt?', sub: 'Đừng đoán theo vẻ ngoài', todo: ['Đọc tình huống và chọn kết luận đúng.'], kind: 'qs', qs: () => [
+          { id: 'trap', topic: 'Ứng dụng & ký hiệu tái chế', prompt: 'Em có hai chai nhựa trong suốt, trông giống hệt nhau và không còn nhãn. Có thể chắc chắn biết chúng là polymer nào chỉ bằng cách nhìn không?',
+            groups: [G(null, [['Không. Nhiều loại nhựa trông giống nhau; cần ký hiệu tái chế, nhãn hoặc phép thử chuyên biệt.', 1], ['Có. Nhựa trong suốt thì luôn là PET.', 0], ['Có. Nhựa nhẹ thì luôn là PE.', 0]], 1)],
+            explain: 'Không thể nhận diện chắc chắn polymer chỉ bằng vẻ ngoài. Hãy dựa vào ký hiệu tái chế trên đáy chai hoặc nhãn nhà sản xuất.' }] }
+      ] }
+  ];
+}
+
+/* ---------- giao diện chính ---------- */
+function updateHUD() {
+  if (!S || !$('#sc')) return;
+  $('#sc').textContent = fmt(total());
+  const nav = $('#nav'); if (!nav) return; nav.innerHTML = '';
+  const ic = ['🧱', '🏭', '🔍', '🕵️'];
+  for (let i = 1; i <= 4; i++) {
+    const b = el('button', { class: 'nv' + (S.station === i && !S.done ? ' cur' : '') + (stationDone(i) ? ' fin' : ''), title: 'Chuyển tới trạm ' + i }, ic[i - 1] + ' Trạm ' + i + (stationDone(i) ? ' ✓' : ''));
+    b.addEventListener('click', () => jumpTo(i)); nav.appendChild(b);
+  }
+  const r = el('button', { class: 'nv' + (S.done ? ' cur' : ''), title: 'Kết thúc và xem kết quả' }, '🏁 Kết quả'); r.addEventListener('click', () => finishAll(false)); nav.appendChild(r);
+}
+const stationDone = i => { const pr = S.prog && S.prog[i]; return !!pr && pr.step >= stationsLen(i); };
+const stationsLen = i => stations()[i - 1].steps.length;
+function jumpTo(i) { if (S.done) { S.done = false; buildShell(); } goStation(i); }
+function buildShell() {
+  $('#app').innerHTML = '<header class="hud"><div class="brand">⚗️ Polymer Lab</div><nav class="nav" id="nav"></nav><div class="who" id="who"></div><div class="score">⭐ <b id="sc">0</b>/100</div></header>' +
+    '<div id="layout"><aside id="side"></aside><main id="stage"></main></div>';
+  $('#who').textContent = '👤 ' + S.name; updateHUD();
+}
+function curStation() { return stations()[S.station - 1]; }
+function renderStepper() {
+  const st = curStation(); const p = S.pts[S.station - 1];
+  $('#side').innerHTML = '<div class="card"><div class="sh">Trạm ' + st.id + '/4</div><h3>' + st.icon + ' ' + st.name + '</h3><div class="muted">' + st.sub + '</div><ol class="steps">' +
+    st.steps.map((s, i) => '<li class="' + (i < S.step ? 'done' : i === S.step ? 'cur' : '') + '"><span class="n">' + (i < S.step ? '✓' : i + 1) + '</span><div><b>' + s.title + '</b><small>' + s.sub + '</small></div></li>').join('') +
+    '</ol><button class="btn blue" id="skipst" style="width:100%;margin-bottom:12px">' + (S.station < 4 ? 'Chuyển sang trạm ' + (S.station + 1) + ' →' : '🏁 Kết thúc & xem kết quả') + '</button><div class="muted" style="font-size:13px;margin-bottom:4px">Điểm trạm: <b>' + fmt(p) + '</b>/' + MAXPT[S.station - 1] + '</div><div class="bar"><i style="width:' + (p / MAXPT[S.station - 1] * 100) + '%"></i></div><div class="tip">' + st.tip + ' <i>(không bắt buộc)</i></div></div>';
+  bindSkip();
+}
+function bindSkip() { const b = $('#skipst'); if (b) b.onclick = () => S.station < 4 ? goStation(S.station + 1) : finishAll(false); }
+function goStation(i) { S.station = i; const pr = (S.prog && S.prog[i]) || { step: 0, qi: 0 }; S.step = pr.step; S.qi = pr.qi || 0; updateHUD(); save(); runStep(); }
+function setProg() { if (S.station >= 1 && S.station <= 4) { S.prog = S.prog || {}; S.prog[S.station] = { step: S.step, qi: S.qi }; } }
+function runStep() {
+  const st = curStation(), steps = st.steps;
+  if (S.step >= steps.length) { stationSummary(); return; }
+  renderStepper(); updateHUD();
+  const stp = steps[S.step]; const stage = $('#stage'); stage.innerHTML = '';
+  const card = el('div', { class: 'card' });
+  card.appendChild(el('div', { class: 'stagehead' }, '<span class="badge">Bước ' + (S.step + 1) + '/' + steps.length + '</span><h2>' + stp.title + '</h2>'));
+  card.appendChild(el('div', { class: 'todo' }, '<b>Em cần làm:</b><ol>' + stp.todo.map(t => '<li>' + t + '</li>').join('') + '</ol>'));
+  const host = el('div', { class: 'host' }); card.appendChild(host); stage.appendChild(card);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (stp.kind === 'qs') { const qs = stp.qs(); runQs(host, qs, S.qi || 0); } else stp.run(host, nextStep);
+}
+function runQs(host, qs, i) {
+  host.innerHTML = '';
+  if (i >= qs.length) { nextStep(); return; }
+  S.qi = i; setProg();
+  if (qs.length > 1) host.appendChild(el('div', { class: 'simhead' }, '<span class="pill">Câu ' + (i + 1) + '/' + qs.length + '</span>'));
+  renderQuestion(host, qs[i], () => runQs(host, qs, i + 1));
+}
+function nextStep() { S.step++; S.qi = 0; setProg(); save(); runStep(); }
+function stationSummary() {
+  const st = curStation(); const p = S.pts[S.station - 1];
+  renderStepper(); const stage = $('#stage'); stage.innerHTML = '';
+  const rows = S.detail.filter(d => d.st === S.station).map(d => '<tr><td style="text-align:left">' + d.label + '</td><td>' + fmt(d.earned) + '/' + fmt(d.max) + '</td></tr>').join('');
+  const last = S.station === 4;
+  const card = el('div', { class: 'card' }, '<div class="sh">Hoàn thành trạm ' + st.id + '</div><h2>' + st.icon + ' ' + st.name + ': ' + fmt(p) + '/' + MAXPT[S.station - 1] + ' điểm</h2><div class="bar"><i style="width:' + (p / MAXPT[S.station - 1] * 100) + '%"></i></div><table class="t"><tr><th>Nhiệm vụ</th><th>Điểm</th></tr>' + rows + '</table>');
+  const r = el('div', { class: 'row' }); const b = el('button', { class: 'btn green' }, last ? '🏁 Xem kết quả' : 'Sang trạm ' + (S.station + 1) + ' →');
+  b.addEventListener('click', () => last ? finishAll(false) : goStation(S.station + 1)); r.appendChild(b); card.appendChild(r); stage.appendChild(card); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function finishAll() {
+  S.done = true; save(); updateHUD(); renderResult();
+}
+
+/* ---------- kết quả ---------- */
+function encodeRes() { const o = { n: S.name, s: S.pts }; return btoa(unescape(encodeURIComponent(JSON.stringify(o)))); }
+function decodeRes(c) { try { const o = JSON.parse(decodeURIComponent(escape(atob(c.trim())))); if (!o || !Array.isArray(o.s) || o.s.length !== 4) return null; return o; } catch (e) { return null; } }
+function renderResult() {
+  const tt = total(); const rank = tt >= 90 ? '🏆 Kĩ sư polymer xuất sắc' : tt >= 75 ? '🥇 Kĩ sư polymer giỏi' : tt >= 60 ? '🥈 Kĩ thuật viên vững vàng' : '🥉 Học việc – ôn lại thêm nhé';
+  const names = ['Chain Challenge', 'Polymer Factory', 'Missing Monomer', 'Plastic Detective'];
+  const loss = Object.entries(S.loss).sort((a, b) => b[1] - a[1]);
+  const stage = $('#stage'); $('#side').innerHTML = ''; $('#layout').style.gridTemplateColumns = '1fr';
+  stage.innerHTML = '';
+  const c = el('div', { class: 'card' },
+    '<div class="sh">Kết quả cuối cùng</div><div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap"><div><div class="big">' + fmt(tt) + '<small style="font-size:26px">/100</small></div><div style="font-weight:800;font-size:18px">' + rank + '</div><div class="muted">' + S.name + '</div></div><div style="flex:1;min-width:260px">' +
+    names.map((n, i) => '<div style="margin-bottom:8px"><b>Trạm ' + (i + 1) + ' – ' + n + '</b>: ' + fmt(S.pts[i]) + '/25<div class="bar"><i style="width:' + (S.pts[i] / 25 * 100) + '%"></i></div></div>').join('') + '</div></div>' +
+    ([1, 2, 3, 4].filter(i => !stationDone(i)).length ? '<div class="fb info">⚠ Em chưa hoàn thành: ' + [1, 2, 3, 4].filter(i => !stationDone(i)).map(i => 'Trạm ' + i).join(', ') + '. Bấm “Quay lại làm tiếp” để làm nốt.</div>' : '') + '<h3>📌 Nên ôn lại</h3>' + (loss.length ? '<ul>' + loss.slice(0, 5).map(l => '<li>' + l[0] + ' <span class="pts">mất ' + fmt(l[1]) + ' đ</span></li>').join('') + '</ul>' : '<p>Không mất điểm nào – tuyệt vời!</p>') +
+    '<h3>🆚 So sánh với bạn cùng chơi</h3><p class="muted">Mỗi bạn chơi riêng. Gửi mã kết quả của em cho bạn và dán mã của bạn vào ô dưới.</p><div class="code" id="mycode">' + encodeRes() + '</div><div class="row"><button class="btn ghost" id="cp">📋 Sao chép mã của em</button></div>' +
+    '<div class="row"><input class="inp" id="other" placeholder="Dán mã kết quả của bạn vào đây"><button class="btn blue" id="cmp">So sánh</button></div><div id="cmpout"></div>' +
+    '<div class="row noprint"><button class="btn blue" id="back">↩ Quay lại làm tiếp</button><button class="btn ghost" onclick="window.print()">🖨️ In kết quả</button><button class="btn" id="again">🔄 Chơi lại (xoá bài đã lưu)</button></div>');
+  stage.appendChild(c);
+  $('#cp').onclick = () => { try { navigator.clipboard.writeText($('#mycode').textContent); $('#cp').textContent = '✔ Đã sao chép'; } catch (e) { } };
+  $('#cmp').onclick = () => {
+    const o = decodeRes($('#other').value); const out = $('#cmpout');
+    if (!o) { out.innerHTML = '<div class="fb no">Mã không hợp lệ. Hãy dán lại nguyên văn mã của bạn.</div>'; return; }
+    const sum = a => a.reduce((x, y) => x + y, 0); const me = S.pts, ot = o.s;
+    out.innerHTML = '<table class="t"><tr><th></th><th>' + S.name + '</th><th>' + String(o.n).replace(/[<>&]/g, '') + '</th></tr>' + names.map((n, i) => '<tr><td style="text-align:left">Trạm ' + (i + 1) + ' – ' + n + '</td><td>' + fmt(me[i]) + '</td><td>' + fmt(+ot[i] || 0) + '</td></tr>').join('') + '<tr><th>Tổng</th><th>' + fmt(sum(me)) + '</th><th>' + fmt(sum(ot.map(Number))) + '</th></tr></table>';
+  };
+  $('#back').onclick = () => { S.done = false; $('#layout').style.gridTemplateColumns = ''; buildShell(); const nx = [1, 2, 3, 4].find(i => !stationDone(i)) || 1; goStation(nx); };
+  $('#again').onclick = () => { try { localStorage.removeItem(keyOf(S.name)); } catch (e) { } renderIntro(); };
+}
+
+/* ---------- trang đầu ---------- */
+function startGame(state) {
+  S = state; buildShell();
+  if (S.done) { renderResult(); return; }
+  if (!S.prog) S.prog = {};
+  if (S.station < 1 || S.station > 4) goStation(1); else runStep();
+}
+function renderIntro() {
+  S = null;
+  $('#app').innerHTML = '<div class="wrap"><div class="hero"><div class="sh">Hoá 12 · Chương 4 · Polymer</div><h1>⚗️ <span class="hl">Polymer Lab</span></h1><p style="font-size:18px">Em là kĩ sư mới của <b>Nhà máy Polymer</b>. Hãy lắp chuỗi, vận hành dây chuyền, truy tìm monomer và nhận diện nhựa. Mỗi bạn chơi <b>riêng</b>, cuối giờ so sánh điểm.</p></div>' +
+    '<div class="grid4"><div class="mini"><div class="t">TRẠM 1 · ~12 phút · 25 đ</div><h4>🧱 Chain Challenge</h4>Mở liên kết π, nối monomer thành chuỗi PE, PVC, PS hoặc PMMA.</div>' +
+    '<div class="mini"><div class="t">TRẠM 2 · ~12 phút · 25 đ</div><h4>🏭 Polymer Factory</h4>Phân biệt trùng hợp – trùng ngưng, vận hành dây chuyền nylon-6,6 và lấy H₂O ra.</div>' +
+    '<div class="mini"><div class="t">TRẠM 3 · ~10 phút · 25 đ</div><h4>🔍 Missing Monomer</h4>Cho polymer, tìm lại monomer – tư duy ngược.</div>' +
+    '<div class="mini"><div class="t">TRẠM 4 · ~8 phút · 25 đ</div><h4>🕵️ Plastic Detective</h4>Ghép sản phẩm – polymer – mã tái chế 1–6.</div></div>' +
+    '<div class="card"><h3 style="margin-top:0">Luật chơi</h3><ul><li>Mỗi trạm gồm các <b>bước</b> – danh sách “Em cần làm” hiện ở cột bên trái và đầu mỗi bước.</li><li>Phải làm đúng (hoặc xem đáp án) mới sang bước kế tiếp, giống luật “giáo viên xác nhận” ở ngoài lớp.</li><li>Đúng ngay lần 1: điểm tối đa · đúng lần 2: <b>50%</b> · dùng gợi ý: <b>−50%</b> · xem đáp án: 0 điểm · thao tác sai trong mô phỏng: −1 điểm.</li><li>Không có đồng hồ. Em có thể bấm nút <b>Trạm 1–4</b> trên thanh trên cùng hoặc nút “Chuyển sang trạm sau” bất cứ lúc nào; phần chưa làm tính 0 điểm và em có thể quay lại làm tiếp.</li></ul>' +
+    '<div class="row"><input class="inp" id="nm" maxlength="30" placeholder="Nhập tên của em"><button class="btn green" id="go">🚀 Bắt đầu</button></div><div id="resume"></div></div>' +
+    '<details><summary>👩‍🏫 Ghi chú cho giáo viên</summary><ul><li>Mỗi học sinh một thiết bị; hai bạn nhận monomer ở Bước 3 (Trạm 1) <b>ngẫu nhiên</b> nên không chép bài nhau được.</li><li>Thời gian gợi ý cho cả buổi 45 phút: 12 – 12 – 10 – 8 phút, 3 phút cuối xem kết quả. Trang không có đồng hồ; thầy tự điều tiết và học sinh có thể chuyển trạm bất cứ lúc nào.</li><li>Cuối giờ: hai bạn trao đổi <b>mã kết quả</b> để so sánh điểm theo từng trạm.</li><li>Có thể đặt molecular kit hoặc giấy bên cạnh để dựng mô hình đối chiếu (gợi ý ở cột trái, không bắt buộc).</li><li>Bài được lưu tự động theo tên; nếu tải lại trang, nhập đúng tên để tiếp tục.</li></ul></details></div>';
+  const nm = $('#nm'), go = $('#go');
+  function chk() {
+    const r = $('#resume'); r.innerHTML = '';
+    const sv = nm.value.trim() ? load(nm.value) : null;
+    if (sv && !sv.done) { const b = el('button', { class: 'btn blue' }, '▶ Tiếp tục bài đã lưu (đang ở Trạm ' + Math.max(1, sv.station) + ')'); b.style.marginTop = '10px'; b.onclick = () => startGame(sv); r.appendChild(b); }
+    else if (sv && sv.done) { const b = el('button', { class: 'btn blue' }, '📊 Xem lại kết quả đã lưu'); b.style.marginTop = '10px'; b.onclick = () => startGame(sv); r.appendChild(b); }
+  }
+  nm.addEventListener('input', chk);
+  go.onclick = () => { const n = nm.value.trim(); if (!n) { nm.focus(); nm.style.borderColor = '#c22'; return; } startGame(newState(n)); };
+  nm.addEventListener('keydown', e => { if (e.key === 'Enter') go.click(); });
+}
+renderIntro();
+</script>
+</body>
+</html>
